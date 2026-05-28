@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CARBON // TERMINAL</title>
+    
+    <!-- External Dependencies -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer onload="handleGoogleLoad()"></script>
+    
+    <!-- Import Styles -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="h-screen w-screen flex flex-col md:flex-row text-[14px] overflow-hidden relative">
+
+    <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <div id="confirm-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[110] p-4 transition-all opacity-0">
+        <div class="glass-panel border border-white/10 w-full max-w-sm rounded-2xl p-6 shadow-2xl flex flex-col items-center text-center transform scale-95 transition-transform duration-300" id="confirm-box">
+            <h3 class="text-white font-semibold mb-2" id="confirm-title">Are you sure?</h3>
+            <p class="text-gray-400 text-xs mb-6" id="confirm-desc"></p>
+            <div class="flex gap-3 w-full">
+                <button id="confirm-cancel" class="flex-1 px-4 py-2 text-gray-400 font-medium hover:text-white text-xs rounded-lg apple-transition bg-white/5 hover:bg-white/10">Cancel</button>
+                <button id="confirm-accept" class="flex-1 bg-white text-black font-semibold px-4 py-2 rounded-lg text-xs shadow-lg hover:scale-105 active:scale-95 apple-transition">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Header -->
+    <div class="md:hidden flex justify-between items-center p-4 border-b border-white/10 glass-panel z-30 shrink-0">
+        <h1 class="text-sm font-semibold tracking-widest text-white font-mono">CARBON</h1>
+        <div class="flex items-center gap-4">
+            <span id="mobile-sync-icon" class="text-[10px] text-gray-400 hidden font-bold tracking-widest">SYNCING...</span>
+            <button onclick="toggleSidebar()" class="p-2 -mr-2 text-white">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+            </button>
+        </div>
+    </div>
+
+    <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 hidden opacity-0 transition-opacity duration-400"></div>
+
+    <!-- Sidebar -->
+    <div id="sidebar" class="fixed md:relative w-[85vw] md:w-[320px] h-full flex flex-col shrink-0 z-50 transform -translate-x-full md:translate-x-0 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] bg-black/40 backdrop-blur-2xl border-r border-white/10">
+        
+        <div class="p-5 flex justify-between items-center shrink-0">
+            <button onclick="createNewSession()" class="flex-1 glass-panel text-white font-medium py-2.5 px-4 rounded-lg flex items-center justify-center gap-2 hover:bg-white/10 apple-transition active:scale-95 shadow-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                New Chat
+            </button>
+            <button onclick="toggleSidebar()" class="md:hidden ml-3 p-2 text-gray-400 hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+        </div>
+        
+        <div class="px-5 pb-3 border-b border-white/10 shrink-0">
+            <button onclick="toggleSettingsDrawer()" class="w-full flex justify-between items-center text-xs font-semibold text-gray-400 uppercase tracking-wider hover:text-white apple-transition py-2">
+                <span>Model Configuration</span>
+                <svg id="settings-chevron" class="w-4 h-4 chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
+            
+            <div id="settings-drawer" class="settings-drawer flex flex-col gap-4 mt-2 pb-2">
+                <div>
+                    <label class="text-[10px] text-gray-500 font-semibold uppercase tracking-wider block mb-1">Target Node</label>
+                    <select id="model-select" onchange="saveConfig()" class="w-full p-2 text-xs text-white appearance-none"></select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-[10px] text-gray-500 font-semibold uppercase tracking-wider block mb-1">Compute Effort</label>
+                        <select id="thinking-select" onchange="saveConfig()" class="w-full p-2 text-xs text-white appearance-none">
+                            <option value="off">Fast</option>
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">Max</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-[10px] text-gray-500 font-semibold uppercase tracking-wider block mb-1">Max Tokens</label>
+                        <input type="number" id="maxtokens-input" onchange="saveConfig()" value="8192" class="w-full p-2 text-xs text-white bg-black/50 border border-white/10 rounded-lg">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-[10px] flex justify-between text-gray-500 font-semibold uppercase tracking-wider mb-1"><span>Temp</span><span id="temp-val" class="text-white">0.7</span></label>
+                        <input type="range" id="temp-slider" min="0" max="2" step="0.05" value="0.7" class="w-full" onchange="saveConfig()" oninput="document.getElementById('temp-val').innerText=this.value">
+                    </div>
+                    <div>
+                        <label class="text-[10px] flex justify-between text-gray-500 font-semibold uppercase tracking-wider mb-1"><span>Top P</span><span id="topp-val" class="text-white">0.9</span></label>
+                        <input type="range" id="topp-slider" min="0" max="1" step="0.05" value="0.9" class="w-full" onchange="saveConfig()" oninput="document.getElementById('topp-val').innerText=this.value">
+                    </div>
+                </div>
+                
+                <div class="border-t border-white/10 pt-3 mt-1 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Profanity Filter</label>
+                        <select id="profanity-select" onchange="saveConfig()" class="p-1 text-xs text-white appearance-none bg-transparent border border-white/10 rounded cursor-pointer">
+                            <option value="censored">Censored</option>
+                            <option value="jailbroken">Jailbroken</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <label class="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Web Access</label>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="internet-toggle" onchange="saveConfig()" class="sr-only peer">
+                            <div class="w-7 h-4 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-[#34a853]"></div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-3 flex flex-col gap-1" id="chat-list"></div>
+
+        <div class="p-5 border-t border-white/10 shrink-0 bg-black/20">
+            <button onclick="toggleModal('global-settings-modal')" class="w-full glass-panel border-white/10 text-gray-300 hover:text-white rounded-lg font-medium py-3 text-xs flex items-center justify-center gap-2 apple-transition shadow-sm active:scale-95">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                System Controls
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col h-full min-h-0 bg-[#020202] relative z-0">
+        
+        <!-- Setup Warning Banner -->
+        <div id="drive-warning-banner" class="hidden bg-[#12121a] border-b border-blue-900/50 p-3 flex justify-between items-center shrink-0 w-full z-30 transition-all duration-300">
+            <div class="flex items-start md:items-center gap-3">
+                <svg class="w-5 h-5 text-blue-400 shrink-0 mt-0.5 md:mt-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span class="text-gray-300 text-[11px] md:text-xs leading-relaxed"><strong class="text-white">Action Recommended:</strong> Connect your Google Drive in System Controls to securely back up your data to the "Kryon" folder. Without it, your chats may be lost if browser data clears.</span>
+            </div>
+            <button onclick="document.getElementById('drive-warning-banner').classList.add('hidden')" class="text-gray-500 hover:text-white shrink-0 p-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+        </div>
+
+        <!-- Chat Container -->
+        <div id="chat-box" class="flex-1 p-4 md:p-10 overflow-y-auto flex flex-col gap-6 scroll-smooth min-h-0 pb-4 relative z-10"></div>
+
+        <!-- Input Interface -->
+        <div class="w-full bg-gradient-to-t from-[#020202] via-[#020202]/95 to-transparent pt-6 pb-safe px-4 md:px-12 pb-6 shrink-0 flex flex-col items-center border-t border-white/5 relative z-20">
+            
+            <div class="w-full max-w-4xl flex justify-between items-center text-[10px] tracking-widest uppercase mb-3 font-semibold px-2">
+                <div id="typing-indicator" class="invisible text-white flex gap-3 items-center glass-panel px-3 py-1.5 rounded-full shadow-lg">
+                    <span id="typing-text" class="text-gray-200">Processing <span class="cursor-blink bg-white"></span></span>
+                    <button onclick="abortFetch()" class="text-gray-400 hover:text-white ml-2">Abort ✕</button>
+                </div>
+                <div class="flex gap-4 items-center ml-auto glass-panel px-3 py-1.5 rounded-full text-gray-400">
+                    <span id="auto-sync-status" class="hidden md:inline-block">☁ Offline</span>
+                    <span class="md:border-l md:border-white/10 md:pl-4" id="token-display">Tok: 0</span>
+                </div>
+            </div>
+
+            <div class="w-full max-w-4xl glass-panel rounded-3xl flex items-end relative transition-all p-2 shadow-2xl focus-within:border-white/30 focus-within:bg-white/[0.05]">
+                <label class="cursor-pointer p-3 text-gray-400 hover:text-white transition-colors rounded-full hover:bg-white/10 apple-transition" title="Attach Context">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    <input type="file" class="hidden" accept=".txt,.json,.md,.js,.py,.html,.csv,.jpg,.png" onchange="handleFile(this)">
+                </label>
+                
+                <textarea id="chat-input" rows="1" placeholder="Message Carbon..." class="flex-1 bg-transparent border-none text-white text-[15px] font-normal py-3 px-2 resize-none focus:outline-none placeholder-gray-500 overflow-y-auto" style="max-height: 150px;"></textarea>
+                
+                <button onclick="sendMessage()" id="send-btn" class="p-3 bg-white text-black rounded-full hover:scale-105 apple-transition active:scale-95 shadow-[0_0_15px_rgba(255,255,255,0.2)] ml-2 mb-1 z-10 cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 10l7-7m0 0l7 7m-7-7v18"></path></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global Settings Modal -->
+    <div id="global-settings-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-3xl flex items-center justify-center z-[70] p-4 md:p-6 transition-all">
+        <div class="fade-in glass-panel border border-white/10 w-full max-w-5xl h-[85vh] rounded-2xl flex flex-col shadow-2xl overflow-hidden bg-[#050505]">
+            <div class="flex justify-between items-center p-6 border-b border-white/10 bg-white/[0.02]">
+                <h2 class="text-sm font-semibold text-white tracking-widest uppercase">System Controls</h2>
+                <button onclick="toggleModal('global-settings-modal')" class="text-gray-500 hover:text-white bg-white/5 rounded-full p-2 apple-transition hover:bg-white/10"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto p-6 grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="flex flex-col gap-6">
+                    <div>
+                        <label class="text-gray-400 font-semibold text-[11px] uppercase tracking-wider mb-2 block">Base Directives (System Instruction)</label>
+                        <textarea id="system-prompt-input" class="w-full h-24 p-4 text-xs font-mono"></textarea>
+                    </div>
+
+                    <!-- Autonomous Multi-Tier Memory Panel -->
+                    <div class="border border-white/10 rounded-xl p-4 bg-white/[0.01] flex flex-col gap-4">
+                        <div class="flex justify-between items-center border-b border-white/10 pb-2">
+                            <label class="text-white font-semibold text-[11px] uppercase tracking-wider flex items-center gap-2">
+                                <svg class="w-4 h-4 text-[#34a853]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                                Multi-Tier Memory
+                            </label>
+                            <span class="text-[#34a853] text-[9px] font-bold uppercase tracking-widest border border-[#34a853]/30 bg-[#34a853]/10 px-2 py-1 rounded">Auto-Managed</span>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="text-[9px] text-gray-500 font-semibold uppercase block mb-1">Active Max Tokens</label>
+                                <input type="number" id="active-tokens" value="1024" class="w-full p-2 text-xs bg-black/50 border border-white/10 rounded-lg text-white font-mono">
+                            </div>
+                            <div>
+                                <label class="text-[9px] text-gray-500 font-semibold uppercase block mb-1">Compressed Max Tokens</label>
+                                <input type="number" id="compressed-tokens" value="2048" class="w-full p-2 text-xs bg-black/50 border border-white/10 rounded-lg text-white font-mono">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="text-[10px] text-gray-400 font-semibold uppercase block mb-1">Active Memory (Detailed)</label>
+                            <textarea id="active-memory-input" class="w-full h-20 p-3 text-[11px] font-mono bg-black/50 border border-white/10 rounded-lg text-white" placeholder="[MMDDYYYY:HHMM] [Title] [Importance]\n[Happenings]"></textarea>
+                        </div>
+                        
+                        <div>
+                            <label class="text-[10px] text-gray-400 font-semibold uppercase block mb-1">Compressed Memory (Summarized)</label>
+                            <textarea id="compressed-memory-input" class="w-full h-16 p-3 text-[11px] font-mono bg-black/50 border border-white/10 rounded-lg text-white"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="text-[10px] text-gray-400 font-semibold uppercase block mb-1">Super Compressed (Infinite)</label>
+                            <textarea id="super-compressed-memory-input" class="w-full h-16 p-3 text-[11px] font-mono bg-black/50 border border-white/10 rounded-lg text-white"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-6">
+                    <div class="border border-white/10 rounded-xl p-5 bg-white/[0.01]">
+                        <label class="text-white font-semibold text-[11px] uppercase tracking-wider mb-4 block border-b border-white/10 pb-3">Register API Node</label>
+                        
+                        <!-- Smart Preset UI Form -->
+                        <div class="flex flex-col gap-3">
+                            <input type="text" id="node-name" placeholder="Label (e.g. My Fast Node)" class="p-3 text-xs bg-black/50 text-white border border-white/10 rounded-lg">
+                            
+                            <select id="node-provider" onchange="updateProviderUI()" class="p-3 text-xs bg-black/50 text-gray-200 border border-white/10 rounded-lg outline-none cursor-pointer">
+                                <option value="openrouter">OpenRouter (Aggregator)</option>
+                                <option value="google">Google AI Studio</option>
+                                <option value="groq">Groq Cloud</option>
+                                <option value="custom">Custom Provider</option>
+                            </select>
+                            
+                            <select id="node-model-select" onchange="checkCustomModel()" class="p-3 text-xs bg-black/50 text-white border border-white/10 rounded-lg outline-none cursor-pointer">
+                                <!-- Filled automatically by app.js -->
+                            </select>
+                            
+                            <input type="text" id="node-model-input" placeholder="Model ID" class="hidden p-3 text-xs bg-black/50 text-white border border-white/10 rounded-lg">
+                            
+                            <input type="password" id="node-key" placeholder="API Key" class="p-3 text-xs font-mono bg-black/50 text-white border border-white/10 rounded-lg">
+                            
+                            <input type="text" id="node-endpoint" placeholder="Endpoint URL" class="hidden p-3 text-xs font-mono bg-black/50 text-white border border-white/10 rounded-lg">
+                            
+                            <p id="node-help-text" class="text-[10px] text-gray-500 -mt-1 leading-relaxed">Select a provider to auto-fill configurations.</p>
+                            
+                            <div class="flex gap-2 mt-3">
+                                <button onclick="addPresetUI()" class="flex-[2] bg-white/10 text-white font-medium hover:bg-white/20 rounded-lg text-xs py-3 apple-transition active:scale-95">Add Node</button>
+                                <button onclick="deleteSelectedNode()" class="flex-1 bg-white/5 text-gray-300 font-medium hover:bg-white/10 rounded-lg text-xs px-2 apple-transition active:scale-95">Delete Selected</button>
+                                <button onclick="clearPresets()" class="flex-1 bg-red-500/10 text-red-400 font-medium hover:bg-red-500/20 rounded-lg text-xs px-2 apple-transition active:scale-95">Purge All</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="p-5 rounded-xl border border-white/10 bg-white/[0.01]">
+                            <label class="text-white font-semibold text-[10px] uppercase tracking-wider mb-2 block flex items-center gap-2">
+                                <svg class="w-4 h-4 text-[#34a853]" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15h-2v-2h2v2zm0-4h-2V7h2v6z"></path></svg>
+                                Cloud Backup
+                            </label>
+                            <div class="flex flex-col gap-2 mt-4">
+                                <button id="drive-connect-btn" onclick="toggleDriveSync()" class="bg-white text-black font-semibold text-[10px] px-3 py-2 rounded-lg apple-transition shadow-lg active:scale-95 w-full text-center">
+                                    Connect Drive
+                                </button>
+                                <span id="sync-status-text" class="text-[9px] font-semibold text-gray-500 uppercase tracking-wider text-center block">Disconnected</span>
+                            </div>
+                        </div>
+
+                        <div class="p-5 rounded-xl border border-white/10 bg-white/[0.01]">
+                            <label class="text-white font-semibold text-[10px] uppercase tracking-wider mb-2 block flex items-center gap-2">
+                                <svg class="w-4 h-4 text-[#4285F4]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                                Fact Checker
+                            </label>
+                            <div class="flex flex-col gap-2 mt-3">
+                                <label class="relative inline-flex items-center cursor-pointer mb-1">
+                                    <input type="checkbox" id="factcheck-toggle" class="sr-only peer">
+                                    <div class="w-7 h-4 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-[#4285F4]"></div>
+                                    <span class="ml-2 text-[9px] font-bold text-gray-400 uppercase tracking-widest">Enable</span>
+                                </label>
+                                <input type="number" id="factcheck-tokens" placeholder="Tokens" value="512" class="p-2 text-xs w-full bg-black/50 border border-white/10 rounded-lg text-white">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="requestFactoryReset()" class="mt-auto border border-red-500/30 text-red-400 font-medium hover:bg-red-500/10 rounded-lg text-xs py-3 apple-transition active:scale-95 text-center">
+                        Factory Reset Client
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-5 border-t border-white/10 flex justify-end gap-3 bg-black/40 relative z-20">
+                <button onclick="toggleModal('global-settings-modal')" class="px-6 py-2.5 text-gray-400 font-medium hover:text-white text-xs rounded-lg apple-transition">Cancel</button>
+                <button onclick="saveGlobalSettings()" class="bg-white text-black font-semibold px-8 py-2.5 rounded-lg text-xs shadow-[0_0_15px_rgba(255,255,255,0.15)] hover:scale-105 active:scale-95 apple-transition">
+                    Save Configuration
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import JavaScript -->
+    <script src="app.js"></script>
+</body>
+</html>

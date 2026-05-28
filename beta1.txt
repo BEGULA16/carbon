@@ -1,0 +1,107 @@
+THIS VERSION OF LLM-Explorer is at BETA1
+its [2026 May 28 9:03PM +8GTM PHT] since I wrote this because I finally finished the BETA1 version
+I am releasing this thing to my Github later but as of the date above, im still typing shit
+thank you for trying my app, even reading this thing in the first place: the following are the progress I made TODAY
+
+TODAY:
+
+ Patch Notes: 
+  [nothing since its just born... today]
+
+ALL THINGS YOU NEED TO KNOW AS OF THIS RELEASE IS DOWN BELOW!
+
+ Build:
+
++=+=+=+=+=+ ISSUE +=+=+=+=+=+
+
+++ IMAGE ISSUE
+ - If you attached a image, you will see a long ass block of text... that issue was to be fixed int BETA2 next week but I promise you that the LLM can see that photo, the photo is just uploaded to your drive and that string tells the path of the photo
+
+++ SPEED OF A SNAIL
+ - I don't even know if its optimization issue or the free API I got is just painfully slow, I will look at this issue
+ - I tried the free api in other job and its really slow, tho it does not guarantee that theres no optimizaton issue in the app
+
+++ TEXT FORMATTING ISSUE
+ - will be fixed in BETA2 update
+
+++ Found anymore issue? contact me at damiankehnan@proton.me
+
++=+=+=+=+=+ SYSTEM CONTROLS +=+=+=+=+=+
+
+   Created a Memory system:
+    > Memory System will have 3 stages: 
+     > Stage 1 Memory: this is a uncompressed memory, every new chat will be here, this have a limit of 1024 tokens by default ( may vary if changed in settings ) and this memory will have 4 parameters: what happened, what date & time, memory rating ( 1 to 10 ) based on how important this memory is and the memory title
+     > Stage 2 Memory: this is a compressed memory, if the stage 1 memory hit its tokens limit, the AI will slightly compress the least valuable memory ( not the oldest one ) and place them in Stage 2 memory where the token limit is 2048 by default ( may vary if changed in settings )
+     > stage 3 Memory: this memory is extremely compressed, most details might be gone and parameters mgiht be gone but if Stage 2 memory hit its maximum tokens then the least valuable memory from Stage 2 memory will be taken here, this memory have no token limit
+
+  Fact Checking:
+    > its turned off by default, you can turn it on in SYSTEM CONTROLS and the next chat will be fact checked by using the model that you already use
+    > self check tokens: how many tokens can self check consume ( default is 512 )
+    > if the LLM you are using is already slow, this will make the response even slower
+
++=+=+=+=+=++=+=+=+=+=++=+=+=+=+=++=+=+=+=+=+
+
+
++=+=+=+=+=+ MODEL CONFIGURATION +=+=+=+=+=+
+
+  WEB ACCESS:
+    > Tho not perfect, a model can access and search through the internet, its disabled by default
+
+  
+  Profanity Filter:
+    > A untested feature, it will disable the filter that exist on your model, results may vary if the servers from API itself have the censorship
+    > for safety, its turned into "censored" by default
+
+  Target Node:
+    > Since we are a free service, we are not providing the model that were used in the chat
+    > you can go to SYSTEM CONTROLS then paste your API key, theres a lot of FREE api keys out there like OpenRouter so just grab a API key then enter your models and your endpoint then click on "ADD NODE"
+    > to delete a node, just select the node you wanna delete from the Target Node dropbar, then go to SYSTEM CONTROLS and click DELETE SELECTED
+    > clicking "Purge All" will delete all your nodes
+
+  Max Tokens:
+    > Pretty basic, but if you don't know this, its basically the memory of the LLM/AI, AI forgets everything after every word it generate so it needs a token to remember your conversation and objective, so in short basic term, 1 token equals to 1 word
+    > the more token you have, the better the LLM/AI can remember things
+
+  Temperature:
+    > Were diving deep into how LLM/AI works now... so basically for a LLM to create a sentence, it have to guess the next word, for example: She proposed to _____ ( him, her, she, his, bro ) each of word there have a value of what word makes sense the best, if temperature is set to ZERO then the LLM will just choose the word that makes sense the most, this might cause robotic response or being stuck in a loop but if higher temperature were chosen, the LLM will not choose the word that makes the most sense, rather it will start randonomizing, this is what simulates emotion and human-like tone in a LLM and also causes mistake, keep it around 0.8 to 1.3 for best results
+
+  
+   Top-P:
+     > its just like temperature
+     > Temperature is a global knob: it changes the shape of every token’s probability simultaneously, but it never removes any token from consideration
+     > After the (unscaled) probabilities (p_i) are sorted in descending order, we accumulate them until the cumulative sum first reaches or exceeds a threshold (p) (the “nucleus” size). All tokens beyond that point are dropped; the remaining tokens are renormalized to sum to 1, then a token is sampled, tho I really don't understand this thing, I just copypasted
+
+   COMPUTE EFFORT:
+     > choose the fast if you want it to be fast, choose max if you want it to be as accurate as possible
+     > what this thing is the LLM/AI will have a thinking process ( it can be seen by clicking the THOUGHT PROCESS in the top of the response ) to brainstorm himself and have a accurate datas, MAX means the thinking process will have its maximum tokens possible while fast completely skips thinking process
+
++=+=+=+=+=++=+=+=+=+=++=+=+=+=+=++=+=+=+=+=+
+
+
++=+=+=+=+=+ SIDEBAR ( Left ) +=+=+=+=+=+
+
+ You will see 4 things in the sidebar: new chat ( self explanatory ), Model Configuration Dropdown ( we already mentioned that ), chats history ( self explanatory ) and SYSTEM CONTROLS ( we already mentioned that )
+
++=+=+=+=+=++=+=+=+=+=++=+=+=+=+=++=+=+=+=+=+ 
+
+
+
+
+
+
+
++=+=+=+=+=++=+=+=+=+=++=+=+=+=+=+ WAIT FOR THIS UPDATE! +=+=+=+=+=++=+=+=+=+=++=+=+=+=+=+
++=+=+=+=+=++=+=+=+=+=++=+=+=+=+=++=+=+=+=BETA2=+=+=+=+=++=+=+=+=+=++=+=+=+=+=++=+=+=+=+=+
+
+ #1 - Speed Optimization: the response will now be given to you before the fact check itself
+ #2 - Speed Optimization: next to the "abort" button, you will have a option to skip in depth thinking 
+ #3 - Transparency: You will now see whats happening while the long ass generation takes place
+  > sending: sending the prompt over the API
+  > recieved: the API have recieved the prompt
+  > thinking: during the in-depth thinking process, you can see the thinking being generated at real time as long as the estimated ETA 
+  > generating: the in-depth thinking is done
+  > finished: message is ready to read
+ #4 - File Optimization: the json config saved at your google drive will be automatically deleted after a new one takes place
+ #5 - More Node Preset!
+ #6 - Speed Optimization: some very deep optimization for speeeeddddd
+
